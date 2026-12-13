@@ -7483,16 +7483,16 @@
       const sel = document.getElementById("pdfSelect");
       const baseSrc = src.split("#")[0];
       if (sel && sel.value !== baseSrc) sel.value = baseSrc;
-      if (frame) {
-        const cur = frame.getAttribute("src") || "";
-        if (cur === src) return;
-        const curBase = cur.split("#")[0];
-        if (curBase === baseSrc && src.includes("#")) {
-          frame.setAttribute("src", "about:blank");
-          requestAnimationFrame(() => frame.setAttribute("src", src));
-        } else {
-          frame.setAttribute("src", src);
-        }
+      if (!frame) return;
+      const cur = frame.getAttribute("src") || "";
+      const curBase = cur.split("#")[0];
+      if (curBase === baseSrc && (src.includes("#") || cur.includes("#"))) {
+        // Recreate iframe so Chrome/Safari PDF viewer reliably jumps to #page=N without blanking on about:blank
+        const next = frame.cloneNode(false);
+        next.setAttribute("src", src);
+        frame.replaceWith(next);
+      } else if (cur !== src) {
+        frame.setAttribute("src", src);
       }
     }
 
@@ -7745,12 +7745,12 @@
 
     function openRightTab(tab, target) {
       openPane("pdf");
+      switchRightTab(tab);
       if (tab === "pdf" && target) {
         switchPdf(target);
       } else if ((tab === "tutorial" || tab === "exams") && target) {
         syncTutorialPanel(target);
       }
-      switchRightTab(tab);
     }
 
     function syncTutorialPanel(sectionId) {
