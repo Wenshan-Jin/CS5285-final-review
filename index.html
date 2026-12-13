@@ -7478,6 +7478,7 @@
       saveState();
     }
 
+    let __pdfNavSeq = 0;
     function switchPdf(src) {
       const frame = document.getElementById("pdfFrame");
       const sel = document.getElementById("pdfSelect");
@@ -7486,11 +7487,18 @@
       if (!frame) return;
       const cur = frame.getAttribute("src") || "";
       const curBase = cur.split("#")[0];
+      const seq = ++__pdfNavSeq;
       if (curBase === baseSrc && (src.includes("#") || cur.includes("#"))) {
-        // Recreate iframe so Chrome/Safari PDF viewer reliably jumps to #page=N without blanking on about:blank
-        const next = frame.cloneNode(false);
-        next.setAttribute("src", src);
-        frame.replaceWith(next);
+        // Wait for about:blank to commit & tear down the prior PDF embedder before loading the target #page=N
+        let done = false;
+        const go = () => {
+          if (done || seq !== __pdfNavSeq) return;
+          done = true;
+          frame.setAttribute("src", src);
+        };
+        frame.addEventListener("load", go, { once: true });
+        setTimeout(go, 120);
+        frame.setAttribute("src", "about:blank");
       } else if (cur !== src) {
         frame.setAttribute("src", src);
       }
